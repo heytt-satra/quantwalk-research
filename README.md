@@ -4,4 +4,5 @@ Quantwalk is a daily, single-instrument research engine. It compares return fore
 
 ## Build journal
 
-1. Define the research contract and initialize a private repository. A completed bar supplies the signal. Entry is the next observed open and exit is the open one bar later. The training set can contain only labels settled before the first test decision date. Research runs use a fixed model roster and parameters.
+1. Define the research contract and initialize a private repository. A completed bar supplies the signal. One full session elapses before entry at the second subsequent open. Exit is the following open. This delay leaves time to process a completed bar on a continuous market. The training set can contain only labels settled before the first test decision date. Research runs use a fixed model roster and parameters.
+2. Implement the UTC daily-bar contract, deterministic fixture, checksum-verified BTC/USDT archive reader, causal features, timestamped label intervals, and fixed-width purged folds.
