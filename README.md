@@ -12,6 +12,8 @@ Quantwalk is a daily, single-instrument research engine. It compares return fore
 6. Reject an open UTC session and verify output and optional input hashes with the same integrity command on the workstation and the cloud runner.
 7. Replay the 2021–2023 BTC/USDT experiment and publish the reference tables, assumptions, reproduction commands and operations guide.
 
+8. The first hosted smoke test exposed a PyTorch dependency on a writable temporary directory. Give the read-only container a bounded temporary filesystem and cut the patched release as v1.0.1.
+
 ## Reproduce the research
 
 Use Python 3.11–3.13. The released image fixes the Linux/amd64 environment. For a local checkout, create a virtual environment and activate it with `source .venv/bin/activate` on Bash or `.venv\Scripts\Activate.ps1` on PowerShell.
@@ -96,7 +98,7 @@ GitHub Actions supplies ephemeral Linux/amd64 compute, GHCR stores the versioned
 
 1. Push a commit or open a pull request. The delivery workflow builds the non-root runtime, executes lint and unit tests in a derived stage and runs the installed CLI against a synthetic dataset in a network-isolated container. CI retains its artifact for 14 days.
 2. Update the package version and tag the matching commit with `git tag -a vX.Y.Z -m "Release vX.Y.Z"` and `git push origin vX.Y.Z`. The tag workflow repeats the gate, publishes the image with provenance and an SBOM, pulls it by digest, extracts the wheel, and publishes release assets with checksums.
-3. In **Actions → Historical research batch → Run workflow**, select the release tag. With GitHub CLI, run `gh workflow run research.yml -f release=v1.0.0`. The job reads the release's immutable image digest, checks the pinned source archives and runs the models offline. The run log and job conclusion expose failures. The versioned container can also be used with any Linux/amd64 Docker host.
+3. In **Actions → Historical research batch → Run workflow**, select the release tag. With GitHub CLI, run `gh workflow run research.yml -f release=v1.0.1`. The job reads the release's immutable image digest, checks the pinned source archives and runs the models offline. The run log and job conclusion expose failures. The versioned container can also be used with any Linux/amd64 Docker host.
 4. Download the research artifact within 30 days. It contains the run directory, input source receipt and exact image reference. Preserve longer-lived evidence in your own artifact archive. To replay or roll back, dispatch the same workflow with a previously released tag. Each attempt gets a separate artifact.
 5. If a check fails, inspect its first failed step. An archive mismatch requires investigating the vendor revision before issuing a new source lock. For transient network or runner failures, rerun the failed job. A fresh output path avoids mixing attempts. For container-level replay, sign in to GHCR with package read access and pull the reference in the release's `image.txt`.
 

@@ -5,7 +5,7 @@ on:
       release:
         description: Published release tag whose image receipt should be used
         required: true
-        default: v1.0.0
+        default: v1.0.1
 permissions:
   contents: read
   packages: read
@@ -30,7 +30,7 @@ jobs:
           image=$(cat image.txt)
           [[ "${image%@*}" == "ghcr.io/$GITHUB_REPOSITORY" && "${image##*@}" =~ ^sha256:[a-f0-9]{64}$ ]]
           mkdir -p "$RUNNER_TEMP/batch"
-          opts=(--rm --read-only --cap-drop ALL --security-opt no-new-privileges --user "$(id -u):$(id -g)" --mount "type=bind,src=$RUNNER_TEMP/batch,dst=/work")
+          opts=(--rm --read-only --tmpfs /tmp:rw,nosuid,nodev,size=256m --cap-drop ALL --security-opt no-new-privileges --user "$(id -u):$(id -g)" --mount "type=bind,src=$RUNNER_TEMP/batch,dst=/work")
           docker run "${opts[@]}" "$image" fetch --start 2021-01 --end 2023-12 --lock /opt/quantwalk/examples/btcusdt-2021-2023.sources.json --out /work/bars.csv
           docker run "${opts[@]}" --network none "$image" run --input /work/bars.csv --source Binance-spot-monthly --instrument BTCUSDT --out /work/result
           docker run "${opts[@]}" --network none "$image" verify --run /work/result --input /work/bars.csv
