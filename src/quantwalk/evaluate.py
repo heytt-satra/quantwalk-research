@@ -22,9 +22,22 @@ def portfolio(rows, weights, bps):
             traded += risky  # close remaining inventory at final exit
         fees = traded * rate
         end = nav + pnl - fees
-        ledger.append(dict(date=date, entry=row.entry, exit=row.exit, fold=row.fold, weight=weight,
-                           open_nav=nav, gross_pnl=pnl, traded=traded, turnover=traded/nav,
-                           cost=fees, net_return=end/nav-1, nav=end))
+        ledger.append(
+            dict(
+                date=date,
+                entry=row.entry,
+                exit=row.exit,
+                fold=row.fold,
+                weight=weight,
+                open_nav=nav,
+                gross_pnl=pnl,
+                traded=traded,
+                turnover=traded / nav,
+                cost=fees,
+                net_return=end / nav - 1,
+                nav=end,
+            )
+        )
         nav = end
     return pd.DataFrame(ledger)
 
@@ -35,28 +48,41 @@ def performance(frame):
     drawdown = equity / np.maximum.accumulate(equity) - 1
     returns = frame.net_return
     sd = returns.std()
-    return dict(days=len(frame), net_return=growth-1, max_drawdown=drawdown.min(),
-                annual_vol=sd*np.sqrt(365) if len(frame)>1 else np.nan,
-                sharpe=returns.mean()/sd*np.sqrt(365) if sd>0 else np.nan,
-                mean_daily_turnover=frame.turnover.mean(), cost_initial_nav=frame.cost.sum(),
-                mean_weight=frame.weight.mean())
+    return dict(
+        days=len(frame),
+        net_return=growth - 1,
+        max_drawdown=drawdown.min(),
+        annual_vol=sd * np.sqrt(365) if len(frame) > 1 else np.nan,
+        sharpe=returns.mean() / sd * np.sqrt(365) if sd > 0 else np.nan,
+        mean_daily_turnover=frame.turnover.mean(),
+        cost_initial_nav=frame.cost.sum(),
+        mean_weight=frame.weight.mean(),
+    )
 
 
 def forecast_scores(frame, name, seed):
     y, pred = frame.target.to_numpy(), frame[name].to_numpy(dtype=float)
-    error = pred-y
-    improvement = y*y - error*error
+    error = pred - y
+    improvement = y * y - error * error
     # Paired circular moving-block bootstrap protects short-range dependence.
     rng = np.random.default_rng(seed)
     n = len(y)
     block = min(10, n)
-    starts = rng.integers(0, n, (500, int(np.ceil(n/block))))
+    starts = rng.integers(0, n, (500, int(np.ceil(n / block))))
     idx = ((starts[..., None] + np.arange(block)) % n).reshape(500, -1)[:, :n]
     lo, hi = np.quantile(improvement[idx].mean(axis=1), [0.025, 0.975])
     ranks = frame[name].rank()
-    return dict(n=n, mae=np.abs(error).mean(), rmse=np.sqrt((error**2).mean()),
-                rank_ic=ranks.corr(frame.target.rank()) if ranks.nunique()>1 and frame.target.nunique()>1 else np.nan,
-                mse_gain_vs_zero=improvement.mean(), mse_gain_lo95=lo, mse_gain_hi95=hi)
+    return dict(
+        n=n,
+        mae=np.abs(error).mean(),
+        rmse=np.sqrt((error**2).mean()),
+        rank_ic=ranks.corr(frame.target.rank())
+        if ranks.nunique() > 1 and frame.target.nunique() > 1
+        else np.nan,
+        mse_gain_vs_zero=improvement.mean(),
+        mse_gain_lo95=lo,
+        mse_gain_hi95=hi,
+    )
 
 
 def evaluate(rows, costs, annual_risk, hurdle_bps, seed):
@@ -66,7 +92,11 @@ def evaluate(rows, costs, annual_risk, hurdle_bps, seed):
         for period, group in [("all", rows), *rows.groupby("fold")]:
             scores.append(dict(model=name, period=period, **forecast_scores(group, name, seed)))
     for name in (*MODELS, "buy_hold"):
-        weights = np.ones(len(rows)) if name=="buy_hold" else risk_weight * (rows[name] > hurdle_bps/10_000)
+        weights = (
+            np.ones(len(rows))
+            if name == "buy_hold"
+            else risk_weight * (rows[name] > hurdle_bps / 10_000)
+        )
         for bps in costs:
             account = portfolio(rows, weights, bps)
             account["model"], account["bps"] = name, bps

@@ -22,6 +22,8 @@ def validate(frame: pd.DataFrame) -> pd.DataFrame:
     index = pd.DatetimeIndex(pd.to_datetime(frame.date, format="%Y-%m-%d", errors="raise"), name="date")
     if len(index) < 2 or index.hasnans or not index.equals(pd.date_range(index[0], periods=len(index))):
         raise ValueError("dates must be consecutive, ordered, unique UTC calendar days")
+    if index[-1] >= pd.Timestamp.now("UTC").tz_localize(None).normalize():
+        raise ValueError("the last UTC session has not closed")
     bars = frame[COLUMNS].apply(pd.to_numeric, errors="raise").astype(float)
     bars.index = index
     if not np.isfinite(bars.values).all() or (bars.iloc[:, :4] <= 0).any().any():
@@ -41,10 +43,16 @@ def fixture(days: int = 900, seed: int = 17) -> pd.DataFrame:
     opens = 100 * np.exp(np.r_[0, rng.normal(0, volatility[:-1]).cumsum()])
     close = np.r_[opens[1:], opens[-1] * np.exp(rng.normal(0, volatility[-1]))]
     spread = np.abs(rng.normal(0, 0.007, days))
-    return pd.DataFrame(dict(date=pd.date_range("2019-01-01", periods=days).strftime("%Y-%m-%d"),
-                             open=opens, high=np.maximum(opens, close) * np.exp(spread),
-                             low=np.minimum(opens, close) * np.exp(-spread), close=close,
-                             volume=rng.lognormal(10, 0.4, days)))
+    return pd.DataFrame(
+        dict(
+            date=pd.date_range("2019-01-01", periods=days).strftime("%Y-%m-%d"),
+            open=opens,
+            high=np.maximum(opens, close) * np.exp(spread),
+            low=np.minimum(opens, close) * np.exp(-spread),
+            close=close,
+            volume=rng.lognormal(10, 0.4, days),
+        )
+    )
 
 
 def fetch_month(month: pd.Period) -> tuple[pd.DataFrame, dict]:

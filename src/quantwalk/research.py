@@ -5,8 +5,18 @@ from dataclasses import dataclass
 import numpy as np
 import pandas as pd
 
-FEATURES = ["return_1", "return_lag1", "return_lag2", "momentum_5", "momentum_20",
-            "vol_10", "vol_20", "range", "volume_surprise", "intraday"]
+FEATURES = [
+    "return_1",
+    "return_lag1",
+    "return_lag2",
+    "momentum_5",
+    "momentum_20",
+    "vol_10",
+    "vol_20",
+    "range",
+    "volume_surprise",
+    "intraday",
+]
 
 
 def design(bars: pd.DataFrame) -> pd.DataFrame:
@@ -51,7 +61,7 @@ def folds(rows: pd.DataFrame, train_size: int, test_size: int):
     if first >= len(rows) or len(rows.loc[rows.exit < rows.index[first]]) < train_size:
         raise ValueError("insufficient observations for first purged fold")
     for number, start in enumerate(range(first, len(rows), test_size), 1):
-        test = rows.iloc[start:start + test_size]
+        test = rows.iloc[start : start + test_size]
         train = rows.loc[rows.exit < test.index[0]].tail(train_size)
         if len(train) != train_size or train.exit.max() >= test.index.min():
             raise ValueError("label availability invariant violated")

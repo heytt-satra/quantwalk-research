@@ -37,7 +37,7 @@ jobs:
           opts=(--rm --network none --read-only --cap-drop ALL --security-opt no-new-privileges --user "$(id -u):$(id -g)" --mount "type=bind,src=$RUNNER_TEMP/quantwalk,dst=/work")
           docker run "${opts[@]}" quantwalk:tested fixture --days 160 --out /work/demo.csv
           docker run "${opts[@]}" quantwalk:tested run --input /work/demo.csv --source fixture --instrument SYNTH --train 60 --test 22 --out /work/result
-          test -s "$RUNNER_TEMP/quantwalk/result/manifest.json"
+          docker run "${opts[@]}" quantwalk:tested verify --run /work/result --input /work/demo.csv
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: fixture-research

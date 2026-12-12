@@ -39,8 +39,16 @@ def forecast(fold: Fold, seed: int) -> tuple[pd.DataFrame, dict]:
     scale = max(y.std(), 1e-8)
     standardized = (y - center) / scale
     ridge = Ridge(alpha=20).fit(x, standardized)
-    tree = XGBRegressor(n_estimators=60, max_depth=2, learning_rate=0.04, reg_lambda=8,
-                        min_child_weight=8, n_jobs=1, random_state=seed, tree_method="hist")
+    tree = XGBRegressor(
+        n_estimators=60,
+        max_depth=2,
+        learning_rate=0.04,
+        reg_lambda=8,
+        min_child_weight=8,
+        n_jobs=1,
+        random_state=seed,
+        tree_method="hist",
+    )
     tree.fit(x, standardized)
     result = test[["entry", "exit", "vol_20", "target"]].copy()
     result["fold"] = fold.number
@@ -51,9 +59,19 @@ def forecast(fold: Fold, seed: int) -> tuple[pd.DataFrame, dict]:
     result["mlp"] = center + scale * neural_prediction(x, standardized, x_test, seed)
     if not np.isfinite(result[list(MODELS)]).all().all():
         raise ValueError("nonfinite model prediction")
-    audit = dict(fold=fold.number, train_start=str(train.index[0].date()),
-                 train_end=str(train.index[-1].date()), last_label_exit=str(train.exit.max().date()),
-                 first_decision=str(test.index[0].date()), last_decision=str(test.index[-1].date()),
-                 train_count=len(train), test_count=len(test), target_mean=center, target_scale=scale,
-                 feature_order=FEATURES, feature_mean=scaler.mean_.tolist(), feature_scale=scaler.scale_.tolist())
+    audit = dict(
+        fold=fold.number,
+        train_start=str(train.index[0].date()),
+        train_end=str(train.index[-1].date()),
+        last_label_exit=str(train.exit.max().date()),
+        first_decision=str(test.index[0].date()),
+        last_decision=str(test.index[-1].date()),
+        train_count=len(train),
+        test_count=len(test),
+        target_mean=center,
+        target_scale=scale,
+        feature_order=FEATURES,
+        feature_mean=scaler.mean_.tolist(),
+        feature_scale=scaler.scale_.tolist(),
+    )
     return result, audit
