@@ -8,3 +8,4 @@ Quantwalk is a daily, single-instrument research engine. It compares return fore
 2. Implement the UTC daily-bar contract, deterministic fixture, checksum-verified BTC/USDT archive reader, causal features, timestamped label intervals, and fixed-width purged folds.
 3. Fit two statistical baselines, ridge, XGBoost, and a CPU PyTorch MLP from scratch in every fold. Compare forecasts using paired block intervals and carry each self-financing portfolio across refits through final liquidation.
 4. Add a CLI, immutable run directories, input and output hashes, fold audits, pinned vendor archive checksums, and regression tests for future-data shocks, purge boundaries, ledger drift, fees, and drawdowns.
+5. Lock the Linux CPU environment, build and test a non-root Docker image, gate tagged releases on CI, publish the wheel, GHCR image, SBOM, and image digest, and deploy an on-demand historical batch to GitHub-hosted Linux runners.

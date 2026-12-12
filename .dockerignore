@@ -1,0 +1,11 @@
+*
+!src/
+!src/**
+!tests/
+!tests/**
+!examples/
+!examples/*.sources.json
+!pyproject.toml
+!README.md
+!requirements-linux.txt
+**/__pycache__/

@@ -1,0 +1,93 @@
+name: Test and release
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: delivery-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f
+      - name: Build CPU image and run invariants
+        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8
+        with:
+          context: .
+          target: test
+          cache-from: type=gha,scope=quantwalk
+          cache-to: type=gha,mode=max,scope=quantwalk
+      - name: Load the tested runtime
+        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8
+        with:
+          context: .
+          target: runtime
+          load: true
+          tags: quantwalk:tested
+      - name: Exercise installed CLI in an offline container
+        run: |
+          mkdir -p "$RUNNER_TEMP/quantwalk"
+          opts=(--rm --network none --read-only --cap-drop ALL --security-opt no-new-privileges --user "$(id -u):$(id -g)" --mount "type=bind,src=$RUNNER_TEMP/quantwalk,dst=/work")
+          docker run "${opts[@]}" quantwalk:tested fixture --days 160 --out /work/demo.csv
+          docker run "${opts[@]}" quantwalk:tested run --input /work/demo.csv --source fixture --instrument SYNTH --train 60 --test 22 --out /work/result
+          test -s "$RUNNER_TEMP/quantwalk/result/manifest.json"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: fixture-research
+          path: ${{ runner.temp }}/quantwalk/result
+          retention-days: 14
+          if-no-files-found: error
+  publish:
+    needs: test
+    if: startsWith(github.ref, 'refs/tags/v') && github.event_name == 'push'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    permissions:
+      contents: write
+      packages: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f
+      - uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Publish versioned image and SBOM
+        id: image
+        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8
+        with:
+          context: .
+          target: runtime
+          push: true
+          tags: ghcr.io/${{ github.repository }}:${{ github.ref_name }}
+          labels: org.opencontainers.image.source=https://github.com/${{ github.repository }}
+          cache-from: type=gha,scope=quantwalk
+          sbom: true
+          provenance: mode=max
+      - name: Verify published image and release the wheel
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          DIGEST: ${{ steps.image.outputs.digest }}
+        run: |
+          image="ghcr.io/$GITHUB_REPOSITORY@$DIGEST"
+          docker pull "$image"
+          docker run --rm --network none "$image" --help
+          id=$(docker create "$image")
+          mkdir assets
+          docker cp "$id:/opt/wheels/." assets/
+          docker rm "$id"
+          printf '%s\n' "$image" > assets/image.txt
+          (cd assets && sha256sum *.whl image.txt > SHA256SUMS)
+          if ! gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release create "$GITHUB_REF_NAME" --verify-tag --generate-notes --draft
+          fi
+          gh release upload "$GITHUB_REF_NAME" assets/* --clobber
+          gh release edit "$GITHUB_REF_NAME" --draft=false
