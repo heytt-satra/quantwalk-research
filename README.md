@@ -2,6 +2,8 @@
 
 Quantwalk is a daily, single-instrument research engine. It compares return forecasts under a shared, executable timing convention and writes an audit trail for every out-of-sample decision.
 
+**Released and replayed on GitHub-hosted Linux.** The v1.0.1 release gate passed 15 tests and an offline CLI smoke run. The hosted historical batch completed all eight folds, verified its artifacts, and produced 16,896 reconciled model/scenario ledger rows. Download the complete batch from the release. [Release and results](https://github.com/heytt-satra/quantwalk-research/releases/tag/v1.0.1) · [Release build](https://github.com/heytt-satra/quantwalk-research/actions/runs/48967368151) · [Historical batch](https://github.com/heytt-satra/quantwalk-research/actions/runs/48967874611)
+
 ## Build journal
 
 1. Define the research contract and initialize a private repository. A completed bar supplies the signal. One full session elapses before entry at the second subsequent open. Exit is the following open. This delay leaves time to process a completed bar on a continuous market. The training set can contain only labels settled before the first test decision date. Research runs use a fixed model roster and parameters.
@@ -13,6 +15,7 @@ Quantwalk is a daily, single-instrument research engine. It compares return fore
 7. Replay the 2021–2023 BTC/USDT experiment and publish the reference tables, assumptions, reproduction commands and operations guide.
 
 8. The first hosted smoke test exposed a PyTorch dependency on a writable temporary directory. Give the read-only container a bounded temporary filesystem and cut the patched release as v1.0.1.
+9. Pull the published image by digest, run the locked dataset on a fresh cloud runner, verify the downloaded ledger and source checksums, and attach the result ZIP to v1.0.1 for long-term retrieval. The hosted input hash matched the workstation replay. All six 10 bp portfolios matched the reference net returns and drawdowns.
 
 ## Reproduce the research
 
