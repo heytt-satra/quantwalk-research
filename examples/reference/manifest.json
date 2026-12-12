@@ -1,0 +1,47 @@
+{
+  "annual_risk": 0.2,
+  "artifacts": {
+    "folds.json": "e316390c5a773615201f472b481b8e6ad32665c4645cc7a507caae0c795675ba",
+    "forecast_scores.csv": "794b9211354864411429baefb4174a8718eb7ef70cf2101cc92d0e9929bffa89",
+    "ledger.csv": "42f391c7f9f28e06a17fc780514993dcd88c32f6b5053df4e2aef7cc185bc247",
+    "portfolio_scores.csv": "d5ea1616828c4ece77c9d16723e45782bd075a41cc08c1ea63e92edd86198a65",
+    "predictions.csv": "d7cd1c120119f6bdaf3a70733a43c1bd90118569f8068bfa3b79ab45823cff60"
+  },
+  "bars": 1095,
+  "cost_bps": [
+    0,
+    5,
+    10,
+    25
+  ],
+  "decision_count": 704,
+  "first_bar": "2021-01-01",
+  "fold_count": 8,
+  "hurdle_bps": 10,
+  "input_sha256": "ff8dc3258f534a8b6a7ef79c8df0db83a6e9d4701a44c69abfdd900985194b1c",
+  "instrument": "BTCUSDT",
+  "last_bar": "2023-12-31",
+  "package_code_sha256": {
+    "__init__.py": "9de4e6773e3ca4ea079057521fe368dd6d1ff4be03d37d68a021641b743d176f",
+    "cli.py": "4f8ee40aa856d23b617baf88a51ddbe915121a96c9bccaf3b187fc640f0535a9",
+    "data.py": "64bf32e1de7b50d2780517804a607b16a3e4ea191312caa694f3d06178510fb6",
+    "evaluate.py": "9eadec1e0569e850f281b45218d49855dc216dcb87d8c778b048adce472d37bd",
+    "models.py": "869692d04c79dae18ec8d2e2cd39c5f4fa901d85433596cee57d0b3971dfbbf0",
+    "research.py": "1429ae6975e0b79209579557467234a24618df5b08771f13df0f71d10aa1b69c"
+  },
+  "platform": "Windows-11-10.0.26300-SP0",
+  "python": "3.13.3",
+  "schema": 1,
+  "seed": 17,
+  "source": "Binance-spot-monthly",
+  "test": 90,
+  "train": 365,
+  "versions": {
+    "numpy": "2.3.1",
+    "pandas": "2.3.1",
+    "scikit-learn": "1.7.2",
+    "scipy": "1.16.1",
+    "torch": "2.8.0",
+    "xgboost": "3.1.2"
+  }
+}
